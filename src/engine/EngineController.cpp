@@ -4531,8 +4531,9 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         // a reduced or faster-model pair never updates that estimate, so it runs and
                         // counts toward resuming, like a 2.2.2 held probe. VEYRA_TEST_LEGACY_REJECTION_HOLD=1:
                         // the 2.2.2 rule.
-                        const bool dryRun=!legacyRejectionHold&&marginPair&&fgRejectionHold.held()&&!historyReset;
-                        const bool admitted=!stretchedHold&&!held&&!fullTierCooling&&sustainable&&fgBudget.admitBy(deadline,earliest);
+                        const bool manualFg=!options.settings.vfgAutoRegulate;
+                        const bool dryRun=!manualFg&&!legacyRejectionHold&&marginPair&&fgRejectionHold.held()&&!historyReset;
+                        const bool admitted=manualFg?!stretchedHold:(!stretchedHold&&!held&&!fullTierCooling&&sustainable&&fgBudget.admitBy(deadline,earliest));
                         if(adjustPhase&&!admitted&&!dryRun&&!fullTierCooling&&!precedingHalfRatePair)pairLatency.observe(now,neededPhase);
                         if(admitted&&!warmingHistory&&!historyReset&&fullTierBackoffShift>0)fullTierProbeActive=true;
                         logAdmission(batch,now,deadline,elapsed,presentP95,admitted,warmingHistory,pairAnchoredLive?(isStream?"decoded-pair":"capture-pair"):"continuous",0,captureQueuedGpuMs);
@@ -4736,7 +4737,8 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         const auto originalAdmission=fgBudget.admitFile(now,firstDeadline,deadline,outputInterval,elapsed,blit,first,warmingHistory,queuedGpuMs,options.settings.fgStrictAdmission);
                         const bool overloadProbe=originalAdmission&&!retainedFits&&!fullTierCooling&&fileSustainable&&vfgOverload.allowProbe(now);
                         if(overloadProbe)veyra::log::info("vfg-overload-probe",std::format("source={} requested={} probeIntervalMs=30000 (one full group using original admission; no deadline extension)",batch.identity.sourceFrameId,options.fgMultiplier));
-                        const auto admitted=!fullTierCooling&&fileSustainable&&originalAdmission&&(retainedFits||overloadProbe);
+                        const bool manualFg=!options.settings.vfgAutoRegulate;
+                        const auto admitted=manualFg?true:(!fullTierCooling&&fileSustainable&&originalAdmission&&(retainedFits||overloadProbe));
                         if(admitted&&!warmingHistory&&!historyReset&&fullTierBackoffShift>0)fullTierProbeActive=true;
                         logAdmission(batch,now,deadline,elapsed,blit,admitted,warmingHistory,"file-audio",firstDeadline,queuedGpuMs);
                         if(admitted)return pipeline::EnhanceGraph::FgDecision::Evaluate;

@@ -5098,6 +5098,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         }else vblankNudge100ns=0;
                         const auto presentAnchor=fgHeld?liveInputReady:(smoothedAnchor+vblankNudge100ns);
                         liveGeneratedGrace=liveGeneratedGrace100ns(liveInputReady,presentAnchor);
+                        if(!options.settings.vfgAutoRegulate)liveGeneratedGrace=std::max<int64_t>(liveGeneratedGrace,300000);
                         liveTimeline.resetPair(out.batch.identity.epoch,out.batch.b100ns,presentAnchor,options.fg&&!fgHeld?pairDelay:0,paceSourcePts);
                         paceRephasedReal=!fgHeld&&precedingHalfRatePair&&precedingHalfRatePair->anchored(out.batch.identity.epoch)&&
                             (capturePairDecision==pipeline::EnhanceGraph::FgDecision::Skip||capturePairDecision==pipeline::EnhanceGraph::FgDecision::Seed)&&out.batch.count==1;
@@ -5255,7 +5256,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                                         generationExpired=timeline.expired(item.pts100ns,decisionTime,generatedGrace);
                                     }
                                 }else{
-                                    generationExpired=!fileAwaitingVideo&&previewGeneratedExpired(nowMs(),itemPtsMs);
+                                    generationExpired=!fileAwaitingVideo&&(options.settings.vfgAutoRegulate?previewGeneratedExpired(nowMs(),itemPtsMs):(std::isfinite(nowMs())&&std::isfinite(itemPtsMs)&&(nowMs()-itemPtsMs)>30.0));
                                 }
                             }
                             // XeSS shares the producer queue; native no-FG capture has an explicit GPU-side fence wait.
